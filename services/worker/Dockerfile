@@ -54,7 +54,6 @@ WORKDIR /app
 
 # Install wheels produced in stage 1 (no internet required here)
 COPY --from=builder /wheels /wheels
-COPY requirements-dev.txt
 COPY requirements.txt .
 RUN pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt \
     && rm -rf /wheels
