@@ -1,33 +1,31 @@
-import './globals.css'
-import { Inter } from 'next/font/google'
+import './globals.css';
+import { Inter } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ['latin']});
 
-export const metadata = {
-  title: 'HaroonNet ISP - Customer Portal',
-  description: 'Customer portal for HaroonNet ISP services',
-}
+export const  metadata: Metadata = {
+  title: 'Apex ISP - Customer Portal',
+  description:
+  'Apex ISP Customer Portal: View your plan, Expiry, pay via M-Pesa, download receipts, check connection and raise support tickets.',
+};
+
+export const Viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#1d4ed8',
+};
 
 export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang= "en">
       <body className={inter.className}>
-        <div className="min-h-screen bg-gray-50">
-          <header className="bg-blue-600 text-white p-4">
-            <div className="container mx-auto">
-              <h1 className="text-2xl font-bold">HaroonNet ISP</h1>
-              <p className="text-blue-100">Customer Portal</p>
-            </div>
-          </header>
-          <main className="container mx-auto py-8">
-            {children}
-          </main>
-        </div>
+        {children}
       </body>
     </html>
-  )
+  );
 }

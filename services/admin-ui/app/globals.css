@@ -2,9 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Professional ISP Platform Styling */
+/* =========================================================
+   Apex ISP — Professional ISP Platform Styling (Kenya)
+   - Preserves all existing class names (backwards compatible)
+   - Adds Kenyan ISP semantics: M-Pesa, KRA/VAT, Zones, NAT evidence
+   - Adds dark mode tokens, focus-visible, reduced-motion, print
+   ========================================================= */
+
 @layer base {
   :root {
+    /* Core tokens (shadcn-style, kept for compatibility) */
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
@@ -25,42 +32,143 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
     --radius: 0.5rem;
+
+    /* Apex ISP brand */
+    --brand-1: 221.2 83.2% 53.3%;
+    --brand-2: 262 83% 58%;
+
+    /* Semantic status colors */
+    --success: 142 71% 45%;
+    --warning: 38 92% 50%;
+    --danger: 0 84% 60%;
+    --info: 199 89% 48%;
+
+    /* Scrollbar */
+    --scroll-track: #f1f5f9;
+    --scroll-thumb-1: #3b82f6;
+    --scroll-thumb-2: #8b5cf6;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+
+    --scroll-track: #0f172a;
+    --scroll-thumb-1: #1d4ed8;
+    --scroll-thumb-2: #6d28d9;
   }
 
   * {
-    margin: 0;
-    padding: 0;
     box-sizing: border-box;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+      'Helvetica Neue', Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* Keyboard accessibility */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
-  /* Professional Card Styling */
+  /* ===========================
+     CARDS
+     =========================== */
   .professional-card {
     @apply bg-white rounded-xl shadow-lg border border-slate-200 hover:shadow-xl transition-all duration-300;
   }
 
-  /* Professional Button Styling */
+  /* ===========================
+     BUTTONS
+     =========================== */
   .btn-primary {
-    @apply bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-200 transform hover:scale-105;
+    @apply bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-200;
   }
 
   .btn-secondary {
     @apply bg-gradient-to-r from-slate-600 to-slate-700 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:from-slate-700 hover:to-slate-800 transition-all duration-200;
   }
 
-  /* Professional Input Styling */
+  .btn-success {
+    @apply bg-green-600 text-white px-6 py-3 rounded-lg font-semibold shadow hover:bg-green-700 transition-colors duration-200;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white px-6 py-3 rounded-lg font-semibold shadow hover:bg-red-700 transition-colors duration-200;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-slate-700 px-4 py-2 rounded-lg font-medium hover:bg-slate-100 transition-colors duration-200;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm rounded-md;
+  }
+
+  /* ===========================
+     INPUTS
+     =========================== */
   .input-professional {
     @apply w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white;
   }
 
-  /* Status Badge Styling */
+  .select-professional {
+    @apply w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white;
+  }
+
+  .textarea-professional {
+    @apply w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white resize-y;
+  }
+
+  .label-professional {
+    @apply block text-sm font-medium text-slate-700 mb-1;
+  }
+
+  /* ===========================
+     STATUS BADGES — generic (preserved)
+     =========================== */
   .status-active {
     @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800;
   }
@@ -73,17 +181,219 @@
     @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800;
   }
 
-  /* Professional Gradient Text */
+  /* ===========================
+     STATUS BADGES — Billing / Invoices
+     =========================== */
+  .status-paid {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800;
+  }
+
+  .status-unpaid {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700;
+  }
+
+  .status-partial {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800;
+  }
+
+  .status-overdue {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800;
+  }
+
+  .status-void {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-600 line-through;
+  }
+
+  /* ===========================
+     STATUS BADGES — Subscriptions
+     =========================== */
+  .status-expired {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800;
+  }
+
+  .status-pending {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800;
+  }
+
+  /* ===========================
+     STATUS BADGES — Network / NAS
+     =========================== */
+  .status-online {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800;
+  }
+
+  .status-offline {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600;
+  }
+
+  .status-unreachable {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800;
+  }
+
+  /* ===========================
+     STATUS BADGES — M-Pesa payment states (Requirement #12)
+     =========================== */
+  .status-mpesa-pending {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800;
+  }
+
+  .status-mpesa-success {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800;
+  }
+
+  .status-mpesa-failed {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800;
+  }
+
+  /* ===========================
+     STATUS BADGES — NAT/SNAT evidence (Requirement #15)
+     =========================== */
+  .status-matched {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800;
+  }
+
+  .status-unmatched {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700;
+  }
+
+  .status-ambiguous {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800;
+  }
+
+  /* ===========================
+     TICKET PRIORITY & SLA (Requirement #13)
+     =========================== */
+  .priority-low {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800;
+  }
+
+  .priority-medium {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800;
+  }
+
+  .priority-high {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-800;
+  }
+
+  .priority-critical {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800;
+  }
+
+  .sla-ok {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800;
+  }
+
+  .sla-warn {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800;
+  }
+
+  .sla-breached {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800;
+  }
+
+  /* ===========================
+     KENYAN MARKET BADGES
+     =========================== */
+  .badge-kes {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200;
+  }
+
+  .badge-vat {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200;
+  }
+
+  .badge-kra {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-50 text-slate-700 border border-slate-200 font-mono;
+  }
+
+  .badge-zone {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200;
+  }
+
+  .badge-mpesa {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-green-50 text-green-700 border border-green-200;
+  }
+
+  /* ===========================
+     DATA TABLES (customers, invoices, tickets, NAT logs)
+     =========================== */
+  .data-table {
+    @apply w-full text-left border-collapse;
+  }
+
+  .data-table thead {
+    @apply bg-slate-50 border-b border-slate-200;
+  }
+
+  .data-table th {
+    @apply px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide;
+  }
+
+  .data-table td {
+    @apply px-4 py-3 text-sm text-slate-700 align-middle;
+  }
+
+  .data-table tbody tr {
+    @apply border-b border-slate-100 hover:bg-slate-50/60 transition-colors;
+  }
+
+  .data-table tbody tr:last-child {
+    @apply border-b-0;
+  }
+
+  /* ===========================
+     KPI CARDS (Dashboard)
+     =========================== */
+  .kpi-card {
+    @apply bg-white p-6 rounded-lg shadow-md border-l-4;
+  }
+
+  .kpi-label {
+    @apply text-sm font-medium text-slate-500;
+  }
+
+  .kpi-value {
+    @apply text-3xl font-bold text-slate-800 tabular-nums;
+  }
+
+  .kpi-trend-up {
+    @apply text-xs text-green-600 font-medium;
+  }
+
+  .kpi-trend-down {
+    @apply text-xs text-red-600 font-medium;
+  }
+
+  /* ===========================
+     EMPTY STATES & SKELETONS
+     =========================== */
+  .empty-state {
+    @apply flex flex-col items-center justify-center text-center py-12 px-6 text-slate-500;
+  }
+
+  .empty-state h3 {
+    @apply text-lg font-semibold text-slate-700 mb-1;
+  }
+
+  .empty-state p {
+    @apply text-sm;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-slate-200 rounded;
+  }
+
+  /* ===========================
+     PRESERVED — gradient, glass, sidebar
+     =========================== */
   .gradient-text {
     @apply bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent font-bold;
   }
 
-  /* Glass Morphism Effect */
   .glass {
     @apply bg-white/80 backdrop-blur-sm border border-white/20;
   }
 
-  /* Professional Sidebar Item */
   .sidebar-item {
     @apply w-full text-left px-4 py-3 rounded-xl transition-all duration-200 flex items-center space-x-3 font-medium;
   }
@@ -97,32 +407,44 @@
   }
 }
 
-/* Custom Scrollbar */
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+
+/* Custom scrollbar (uses variables so dark mode works) */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--scroll-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #3b82f6, #8b5cf6);
+  background: linear-gradient(to bottom, var(--scroll-thumb-1), var(--scroll-thumb-2));
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #2563eb, #7c3aed);
+  background: linear-gradient(to bottom, var(--scroll-thumb-1), var(--scroll-thumb-2));
+  filter: brightness(0.85);
 }
 
-/* Smooth Animations */
+/* Smooth animations */
 .animate-fade-in {
   animation: fadeIn 0.5s ease-in-out;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .animate-slide-up {
@@ -130,6 +452,70 @@
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle pulse for "Waiting for M-Pesa callback" rows */
+.animate-pulse-subtle {
+  animation: pulseSubtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulseSubtle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+/* Currency alignment for KES amounts in tables */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   PRINT — Invoice / receipt output (Requirement #11)
+   ========================================================= */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12pt;
+  }
+
+  .professional-card {
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  .data-table th,
+  .data-table td {
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  a[href]::after {
+    content: '';
+  }
+
+  @page {
+    margin: 12mm;
+    size: A4;
+  }
 }

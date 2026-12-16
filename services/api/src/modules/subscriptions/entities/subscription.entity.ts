@@ -1,7 +1,7 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDataColumn }from 'typeorm';
 
 @Entity('subscriptions')
-export class Subscription {
+export class subscription {
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -14,6 +14,19 @@ export class Subscription {
   @Column({ unique: true })
   username: string;
 
-  @Column()
+  @Column({ default: 'ACTIVE' }) //ACTIVE,EXPIRED, SUSPENDED
   status: string;
+
+  @Column({ name: 'expiry_date', type: 'datetime', nullable: true })
+  expiryDate: Date;
+
+  @Column({ name: 'data_used_mb', type: 'float', default: 0})
+  dataUsedMb: number;
+
+  @CreateDateColumn({ name: 'created_at'})
+  createdAt: Date;
+
+  @UpdateDataColumn({ name: 'updated_at'})
+  updatedAt: Date;
+  
 }

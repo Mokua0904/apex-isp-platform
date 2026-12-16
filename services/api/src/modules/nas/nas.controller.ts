@@ -10,6 +10,11 @@ export class NasController {
     return this.nasService.findAll();
   }
 
+  @Post('health-check')
+  async healthCheckAll() {
+    return this.nasService.healthCheckAll();
+  }
+
   @Get(':id')
   async getNasDevice(@Param('id') id: string) {
     return this.nasService.findOne(+id);

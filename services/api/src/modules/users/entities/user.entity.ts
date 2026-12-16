@@ -52,7 +52,7 @@ export class User {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @ManyToMany(() => Role, role => role.users, { eager: true })
+  @ManyToMany(() => Role, (role) => role.users, { eager: true })
   @JoinTable({
     name: 'user_roles',
     joinColumn: { name: 'user_id', referencedColumnName: 'id' },
@@ -60,7 +60,6 @@ export class User {
   })
   roles: Role[];
 
-  // Virtual properties
   get fullName(): string {
     return `${this.firstName} ${this.lastName}`;
   }
@@ -69,45 +68,56 @@ export class User {
     return !!this.emailVerifiedAt;
   }
 
-  // Password hashing
   @BeforeInsert()
   @BeforeUpdate()
   async hashPassword() {
-    if (this.password) {
+    if (this.password && !/^\$2[aby]\$\d{2}\$/.test(this.password)) {
       this.password = await bcrypt.hash(this.password, 12);
     }
   }
 
   async validatePassword(password: string): Promise<boolean> {
+    if (!this.password) return false;
     return bcrypt.compare(password, this.password);
   }
 
-  // Role checking methods
   hasRole(roleName: string): boolean {
-    return this.roles?.some(role => role.name === roleName) || false;
+    return (
+      this.roles?.some((role) => role.name.toUpperCase() === roleName.toUpperCase()) ||
+      false
+    );
   }
 
   hasAnyRole(roleNames: string[]): boolean {
-    return this.roles?.some(role => roleNames.includes(role.name)) || false;
+    return (
+      this.roles?.some((role) =>
+        roleNames.some((n) => n.toUpperCase() === role.name.toUpperCase()),
+      ) || false
+    );
   }
 
   hasPermission(permissionName: string): boolean {
-    return this.roles?.some(role =>
-      role.permissions?.some(permission => permission.name === permissionName)
-    ) || false;
+    return (
+      this.roles?.some((role) =>
+        role.permissions?.some((permission) => permission.name === permissionName),
+      ) || false
+    );
   }
 
   hasAnyPermission(permissionNames: string[]): boolean {
-    return this.roles?.some(role =>
-      role.permissions?.some(permission => permissionNames.includes(permission.name))
-    ) || false;
+    return (
+      this.roles?.some((role) =>
+        role.permissions?.some((permission) =>
+          permissionNames.includes(permission.name),
+        ),
+      ) || false
+    );
   }
 
-  // Get all permissions from all roles
   getAllPermissions(): string[] {
     const permissions = new Set<string>();
-    this.roles?.forEach(role => {
-      role.permissions?.forEach(permission => {
+    this.roles?.forEach((role) => {
+      role.permissions?.forEach((permission) => {
         permissions.add(permission.name);
       });
     });

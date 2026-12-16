@@ -12,17 +12,48 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
-  // Security middleware
-  app.use(helmet());
+  const nodeEnv =
+    configService.get<string>('NODE_ENV') || process.env.NODE_ENV || 'development';
+
+  // Security middleware — keep Helmet on, but avoid CSP blocking Swagger UI in dev
+  app.use(
+    helmet(
+      nodeEnv === 'production'
+        ? {}
+        : { contentSecurityPolicy: false },
+    ),
+  );
   app.use(compression());
 
-  // Enable CORS
+  // Behind Nginx in Docker: trust first proxy so req.ip / throttler see the real client
+  const httpInstance: any = app.getHttpAdapter().getInstance();
+  if (httpInstance && typeof httpInstance.set === 'function') {
+    httpInstance.set('trust proxy', 1);
+  }
+
+  // CORS: wildcard + credentials is invalid in browsers.
+  // - explicit list => allow those origins
+  // - unset or '*' => reflect request origin (works with localhost:3000/3001 + credentials)
+  const corsRaw =
+    configService.get<string>('CORS_ORIGINS') ||
+    process.env.CORS_ORIGINS ||
+    '';
+  const configuredOrigins = corsRaw
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const allowAllOrigins =
+    configuredOrigins.length === 0 || configuredOrigins.includes('*');
+
   app.enableCors({
-    origin: configService.get('CORS_ORIGINS', '*').split(','),
+    origin: allowAllOrigins ? true : configuredOrigins,
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    optionsSuccessStatus: 200,
   });
 
-  // Global validation pipe
+  // Global validation
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -34,15 +65,17 @@ async function bootstrap() {
     }),
   );
 
-  // API prefix
-  app.setGlobalPrefix('api/v1');
+  // API prefix — keep /health unprefixed for Docker/Nginx/monitoring probes
+  app.setGlobalPrefix('api/v1', { exclude: ['health'] });
 
-  // Swagger documentation
-  if (configService.get('NODE_ENV') !== 'production') {
+  // Swagger (non-production only)
+  if (nodeEnv !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('HaroonNet ISP Platform API')
-      .setDescription('Comprehensive ISP billing and RADIUS management platform')
-      .setVersion('1.0')
+      .setTitle('Apex ISP Platform API')
+      .setDescription(
+        'ISP management platform for Kenyan operators: customers, zones, M-Pesa payments, billing (16% VAT), RADIUS/MikroTik, tickets, NOC and NAT/SNAT tracing.',
+      )
+      .setVersion(process.env.APP_VERSION || '1.0.0')
       .addBearerAuth(
         {
           type: 'http',
@@ -54,16 +87,21 @@ async function bootstrap() {
         },
         'JWT-auth',
       )
-      .addTag('Authentication', 'User authentication and authorization')
-      .addTag('Customers', 'Customer management operations')
-      .addTag('Subscriptions', 'Service subscription management')
-      .addTag('Billing', 'Billing and invoice operations')
-      .addTag('Payments', 'Payment processing')
-      .addTag('Tickets', 'Support ticket management')
-      .addTag('NOC', 'Network operations center')
+      .addTag('Authentication', 'User authentication, refresh and password recovery')
+      .addTag('Users', 'Staff/admin users')
+      .addTag('Roles', 'Roles and hierarchy')
+      .addTag('Permissions', 'Granular permissions')
+      .addTag('Customers', 'Customer and zone-wise management')
+      .addTag('Subscriptions', 'Plans, renewals and expiry')
+      .addTag('Billing', 'Invoices, VAT, collections and audits')
+      .addTag('Payments', 'M-Pesa STK Push and callbacks')
+      .addTag('Tickets', 'Support tickets, assignment and SLA')
+      .addTag('Notifications', 'SMS notices and delivery outcomes')
+      .addTag('NAS', 'MikroTik/NAS devices and health')
+      .addTag('NOC', 'Network operations, NAT/SNAT logs and connection status')
+      .addTag('RADIUS', 'RADIUS activation/suspension')
       .addTag('Reports', 'Analytics and reporting')
-      .addTag('RADIUS', 'RADIUS server operations')
-      .addTag('System', 'System configuration and management')
+      .addTag('System', 'Zones, settings and system info')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);
@@ -74,14 +112,26 @@ async function bootstrap() {
     });
   }
 
-  const port = configService.get('PORT', 4000);
+  // Graceful shutdown for Docker stops/restarts
+  app.enableShutdownHooks();
+
+  const port = Number(configService.get<string>('PORT') || process.env.PORT || 4000);
   await app.listen(port);
 
-  logger.log(`🚀 HaroonNet ISP Platform API is running on: http://localhost:${port}`);
-  logger.log(`📚 API Documentation: http://localhost:${port}/api/docs`);
+  logger.log(`🚀 Apex ISP Platform API running on http://localhost:${port}`);
+  logger.log(`🩺 Health check: http://localhost:${port}/health`);
+  logger.log(`📚 API base: http://localhost:${port}/api/v1`);
+  if (nodeEnv !== 'production') {
+    logger.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
+  }
+  logger.log(
+    `🌍 Environment: ${nodeEnv} | CORS: ${
+      allowAllOrigins ? 'reflect-origin (all)' : configuredOrigins.join(', ')
+    }`,
+  );
 }
 
 bootstrap().catch((error) => {
-  console.error('Failed to start application:', error);
+  console.error('Failed to start Apex ISP API:', error);
   process.exit(1);
 });

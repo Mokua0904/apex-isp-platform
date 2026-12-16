@@ -1,782 +1,777 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState, FormEvent } from 'react';
 
-export default function AdminDashboard() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [currentPage, setCurrentPage] = useState('dashboard')
+/* =========================================================
+   API HELPERS (inline — no extra files)
+   ========================================================= */
 
-  const renderSidebar = () => (
-    <div className="w-64 bg-gradient-to-b from-slate-900 to-slate-800 text-white h-screen fixed left-0 top-0 overflow-y-auto shadow-2xl border-r border-slate-700">
-      <div className="p-6 border-b border-slate-700">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
-            <span className="text-lg font-bold">🌐</span>
-          </div>
-          <div>
-            <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">HaroonNet ISP</h1>
-            <p className="text-xs text-slate-400 font-medium">Professional Management</p>
-          </div>
-        </div>
-      </div>
+const API_BASE = (() => {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/+$/, '');
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`;
+})();
 
-      <nav className="mt-6 px-4">
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wide text-slate-400 font-bold mb-3 px-3">Dashboard</h3>
-          <ul className="space-y-2">
-            <li>
-              <button
-                onClick={() => setCurrentPage('dashboard')}
-                className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${
-                  currentPage === 'dashboard'
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg'
-                    : 'hover:bg-slate-700/50 text-slate-300'
-                }`}
-              >
-                <span>📊</span><span className="font-medium">Overview</span>
-              </button>
-            </li>
-            <li>
-              <button
-                onClick={() => setCurrentPage('reports')}
-                className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${
-                  currentPage === 'reports'
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg'
-                    : 'hover:bg-slate-700/50 text-slate-300'
-                }`}
-              >
-                <span>📈</span><span className="font-medium">Reports</span>
-              </button>
-            </li>
-          </ul>
-        </div>
+const ACCESS_KEY = 'apex_access_token';
+const REFRESH_KEY = 'apex_refresh_token';
+const USER_KEY = 'apex_user';
 
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wide text-slate-400 font-bold mb-3 px-3">Customers</h3>
-          <ul className="space-y-2">
-            <li>
-              <button onClick={() => setCurrentPage('customers')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'customers' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>👥</span><span className="font-medium">Manage Customers</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('add-customer')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'add-customer' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>➕</span><span className="font-medium">Add Customer</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('packages')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'packages' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>📦</span><span className="font-medium">Service Packages</span>
-              </button>
-            </li>
-          </ul>
-        </div>
+function getToken() {
+  return typeof window !== 'undefined' ? localStorage.getItem(ACCESS_KEY) : null;
+}
+function getRefresh() {
+  return typeof window !== 'undefined' ? localStorage.getItem(REFRESH_KEY) : null;
+}
+function getStoredUser() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+function saveSession(data: any) {
+  if (typeof window === 'undefined') return;
+  if (data?.access_token) localStorage.setItem(ACCESS_KEY, data.access_token);
+  if (data?.refresh_token) localStorage.setItem(REFRESH_KEY, data.refresh_token);
+  if (data?.user) localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+}
+function clearSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(USER_KEY);
+}
 
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wide text-slate-400 font-bold mb-3 px-3">Network</h3>
-          <ul className="space-y-2">
-            <li>
-              <button onClick={() => setCurrentPage('nas')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'nas' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>🌐</span><span className="font-medium">NAS Devices</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('radius')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'radius' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>📡</span><span className="font-medium">RADIUS Server</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('usage')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'usage' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>📊</span><span className="font-medium">Network Usage</span>
-              </button>
-            </li>
-          </ul>
-        </div>
+async function api(path: string, options: RequestInit = {}, retry = true): Promise<any> {
+  const headers: Record<string, string> = { ...(options.headers as any) };
+  if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wide text-slate-400 font-bold mb-3 px-3">Business</h3>
-          <ul className="space-y-2">
-            <li>
-              <button onClick={() => setCurrentPage('billing')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'billing' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>💰</span><span className="font-medium">Billing</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('tickets')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'tickets' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>🎫</span><span className="font-medium">Support Tickets</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('managers')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'managers' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>👨‍💼</span><span className="font-medium">Staff Management</span>
-              </button>
-            </li>
-          </ul>
-        </div>
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wide text-slate-400 font-bold mb-3 px-3">Settings</h3>
-          <ul className="space-y-2">
-            <li>
-              <button onClick={() => setCurrentPage('sms-config')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'sms-config' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>📱</span><span className="font-medium">SMS Configuration</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('email-config')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'email-config' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>📧</span><span className="font-medium">Email Settings</span>
-              </button>
-            </li>
-            <li>
-              <button onClick={() => setCurrentPage('company-settings')} className={`w-full text-left px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 ${currentPage === 'company-settings' ? 'bg-gradient-to-r from-blue-600 to-purple-600 shadow-lg' : 'hover:bg-slate-700/50 text-slate-300'}`}>
-                <span>🏢</span><span className="font-medium">Company Settings</span>
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wide text-slate-400 font-bold mb-3 px-3">Monitoring</h3>
-          <ul className="space-y-2">
-            <li>
-              <a href="http://64.23.189.11:3002" target="_blank" className="block px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 hover:bg-slate-700/50 text-slate-300">
-                <span>📊</span><span className="font-medium">Grafana</span>
-              </a>
-            </li>
-            <li>
-              <a href="http://64.23.189.11:9090" target="_blank" className="block px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 hover:bg-slate-700/50 text-slate-300">
-                <span>📈</span><span className="font-medium">Prometheus</span>
-              </a>
-            </li>
-            <li>
-              <a href="http://64.23.189.11:5555" target="_blank" className="block px-4 py-3 rounded-xl transition duration-200 flex items-center space-x-3 hover:bg-slate-700/50 text-slate-300">
-                <span>🌸</span><span className="font-medium">Workers</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-      </nav>
-    </div>
-  )
-
-  const renderSMSConfig = () => (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">SMS Configuration</h2>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Twilio Configuration */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">📱 Twilio SMS Configuration</h3>
-          <form className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Account SID</label>
-              <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="AC1234567890abcdef..." />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Auth Token</label>
-              <input type="password" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Your auth token" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">From Number</label>
-              <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="+1234567890" />
-            </div>
-            <div className="flex items-center">
-              <input type="checkbox" className="mr-2" />
-              <label className="text-sm text-gray-700">Enable Twilio SMS</label>
-            </div>
-            <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
-              Save Twilio Settings
-            </button>
-          </form>
-        </div>
-
-        {/* HTTP SMS Configuration */}
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">🌐 HTTP SMS Gateway Configuration</h3>
-          <form className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Gateway URL</label>
-              <input type="url" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="https://api.smsgateway.com/send" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">API Key</label>
-              <input type="password" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Your API key" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
-              <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Gateway username" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-              <input type="password" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Gateway password" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Sender ID</label>
-              <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="HaroonNet" />
-            </div>
-            <div className="flex items-center">
-              <input type="checkbox" className="mr-2" />
-              <label className="text-sm text-gray-700">Enable HTTP SMS Gateway</label>
-            </div>
-            <button type="submit" className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">
-              Save HTTP SMS Settings
-            </button>
-          </form>
-        </div>
-      </div>
-
-      {/* SMS Test Section */}
-      <div className="mt-6 bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-xl font-bold mb-4">📲 Test SMS Configuration</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Test Phone Number</label>
-            <input type="tel" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="+93-123-456-789" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Test Message</label>
-            <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Test message from HaroonNet ISP" />
-          </div>
-        </div>
-        <div className="mt-4 space-x-2">
-          <button className="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700">
-            Test Twilio SMS
-          </button>
-          <button className="bg-orange-600 text-white px-4 py-2 rounded-md hover:bg-orange-700">
-            Test HTTP SMS
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-
-  const renderReports = () => (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">📈 ISP Reports & Analytics</h2>
-
-      {/* Report Categories */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-bold mb-4">💰 Financial Reports</h3>
-          <div className="space-y-2">
-            <button className="w-full text-left p-2 bg-blue-50 rounded hover:bg-blue-100">📊 Revenue Report</button>
-            <button className="w-full text-left p-2 bg-blue-50 rounded hover:bg-blue-100">💳 Payment Report</button>
-            <button className="w-full text-left p-2 bg-blue-50 rounded hover:bg-blue-100">📄 Invoice Report</button>
-            <button className="w-full text-left p-2 bg-blue-50 rounded hover:bg-blue-100">💸 Outstanding Report</button>
-            <button className="w-full text-left p-2 bg-blue-50 rounded hover:bg-blue-100">📈 Profit/Loss Report</button>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-bold mb-4">👥 Customer Reports</h3>
-          <div className="space-y-2">
-            <button className="w-full text-left p-2 bg-green-50 rounded hover:bg-green-100">📋 Customer List</button>
-            <button className="w-full text-left p-2 bg-green-50 rounded hover:bg-green-100">📊 Usage Report</button>
-            <button className="w-full text-left p-2 bg-green-50 rounded hover:bg-green-100">🔄 Active Sessions</button>
-            <button className="w-full text-left p-2 bg-green-50 rounded hover:bg-green-100">⏰ Login History</button>
-            <button className="w-full text-left p-2 bg-green-50 rounded hover:bg-green-100">📈 Growth Report</button>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-lg font-bold mb-4">🌐 Network Reports</h3>
-          <div className="space-y-2">
-            <button className="w-full text-left p-2 bg-purple-50 rounded hover:bg-purple-100">📡 NAS Status Report</button>
-            <button className="w-full text-left p-2 bg-purple-50 rounded hover:bg-purple-100">📊 Bandwidth Usage</button>
-            <button className="w-full text-left p-2 bg-purple-50 rounded hover:bg-purple-100">🔍 RADIUS Logs</button>
-            <button className="w-full text-left p-2 bg-purple-50 rounded hover:bg-purple-100">⚡ Performance Report</button>
-            <button className="w-full text-left p-2 bg-purple-50 rounded hover:bg-purple-100">🚨 Alert History</button>
-          </div>
-        </div>
-      </div>
-
-      {/* Sample Reports Display */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">📊 Monthly Revenue Report</h3>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-              <span>January 2025</span>
-              <span className="font-bold text-green-600">$45,230</span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-              <span>December 2024</span>
-              <span className="font-bold text-blue-600">$42,150</span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-              <span>November 2024</span>
-              <span className="font-bold text-blue-600">$38,920</span>
-            </div>
-            <div className="mt-4 p-3 bg-green-50 rounded">
-              <p className="text-sm"><strong>Growth:</strong> +8% month-over-month</p>
-              <p className="text-sm"><strong>Annual:</strong> $487,560 projected</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">👥 Customer Usage Report</h3>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-              <div>
-                <p className="font-medium">Top User: John Doe</p>
-                <p className="text-sm text-gray-500">Premium Plan</p>
-              </div>
-              <span className="font-bold">45.2 GB</span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-              <div>
-                <p className="font-medium">Sarah Smith</p>
-                <p className="text-sm text-gray-500">Basic Plan</p>
-              </div>
-              <span className="font-bold">28.7 GB</span>
-            </div>
-            <div className="flex justify-between items-center p-3 bg-gray-50 rounded">
-              <div>
-                <p className="font-medium">Ahmad Khan</p>
-                <p className="text-sm text-gray-500">Unlimited Plan</p>
-              </div>
-              <span className="font-bold">156.3 GB</span>
-            </div>
-            <div className="mt-4 p-3 bg-blue-50 rounded">
-              <p className="text-sm"><strong>Average Usage:</strong> 15.8 GB per customer</p>
-              <p className="text-sm"><strong>Peak Hours:</strong> 8:00 PM - 11:00 PM</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
-  const renderAddCustomer = () => (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">➕ Add New Customer</h2>
-
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <form className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Username *</label>
-            <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="customer001" required />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password *</label>
-            <input type="password" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Strong password" required />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-            <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="John Doe" required />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
-            <input type="email" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="customer@example.com" required />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
-            <input type="tel" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="+93-123-456-789" required />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Service Package *</label>
-            <select className="w-full px-3 py-2 border border-gray-300 rounded-md" required>
-              <option value="">Select Package</option>
-              <option value="basic">Basic - 10 Mbps ($25/month)</option>
-              <option value="premium">Premium - 50 Mbps ($45/month)</option>
-              <option value="unlimited">Unlimited - 100 Mbps ($75/month)</option>
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-            <textarea className="w-full px-3 py-2 border border-gray-300 rounded-md" rows="3" placeholder="Customer address"></textarea>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Installation Date</label>
-            <input type="date" className="w-full px-3 py-2 border border-gray-300 rounded-md" />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Static IP (Optional)</label>
-            <input type="text" className="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="192.168.1.100" />
-          </div>
-
-          <div className="md:col-span-2">
-            <div className="flex items-center space-x-4">
-              <label className="flex items-center">
-                <input type="checkbox" className="mr-2" />
-                <span className="text-sm text-gray-700">Send welcome SMS</span>
-              </label>
-              <label className="flex items-center">
-                <input type="checkbox" className="mr-2" />
-                <span className="text-sm text-gray-700">Send welcome email</span>
-              </label>
-              <label className="flex items-center">
-                <input type="checkbox" className="mr-2" checked />
-                <span className="text-sm text-gray-700">Auto-activate account</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="md:col-span-2">
-            <button type="submit" className="bg-blue-600 text-white px-6 py-3 rounded-md hover:bg-blue-700 mr-4">
-              ➕ Create Customer
-            </button>
-            <button type="button" onClick={() => setCurrentPage('customers')} className="bg-gray-600 text-white px-6 py-3 rounded-md hover:bg-gray-700">
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  )
-
-  const renderDashboard = () => (
-    <div>
-      <h2 className="text-2xl font-bold mb-6">📊 ISP Management Dashboard</h2>
-
-      {/* KPI Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
-          <h3 className="text-lg font-semibold text-gray-700">Total Customers</h3>
-          <p className="text-3xl font-bold text-blue-600">1,247</p>
-          <p className="text-sm text-green-600">+12% from last month</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
-          <h3 className="text-lg font-semibold text-gray-700">Active Sessions</h3>
-          <p className="text-3xl font-bold text-green-600">892</p>
-          <p className="text-sm text-gray-500">Currently online</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500">
-          <h3 className="text-lg font-semibold text-gray-700">Monthly Revenue</h3>
-          <p className="text-3xl font-bold text-purple-600">$45,230</p>
-          <p className="text-sm text-green-600">+8% growth</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-md border-l-4 border-orange-500">
-          <h3 className="text-lg font-semibold text-gray-700">Network Usage</h3>
-          <p className="text-3xl font-bold text-orange-600">2.4 TB</p>
-          <p className="text-sm text-gray-500">This month</p>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">⚡ Quick Actions</h3>
-          <div className="space-y-3">
-            <button onClick={() => setCurrentPage('add-customer')} className="w-full text-left p-3 bg-blue-50 rounded hover:bg-blue-100 transition duration-200">
-              ➕ Add New Customer
-            </button>
-            <button onClick={() => setCurrentPage('packages')} className="w-full text-left p-3 bg-green-50 rounded hover:bg-green-100 transition duration-200">
-              📦 Create Service Package
-            </button>
-            <button onClick={() => setCurrentPage('nas')} className="w-full text-left p-3 bg-purple-50 rounded hover:bg-purple-100 transition duration-200">
-              🌐 Add NAS Device
-            </button>
-            <button onClick={() => setCurrentPage('billing')} className="w-full text-left p-3 bg-yellow-50 rounded hover:bg-yellow-100 transition duration-200">
-              💰 Generate Invoices
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">🔧 System Status</h3>
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <span>RADIUS Server</span>
-              <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-sm">Online</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Database</span>
-              <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-sm">Connected</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Billing System</span>
-              <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-sm">Active</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>SMS Gateway</span>
-              <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">Configure</span>
-            </div>
-          </div>
-          <button onClick={() => setCurrentPage('sms-config')} className="mt-4 bg-blue-600 text-white px-4 py-2 rounded w-full">
-            Configure SMS
-          </button>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold mb-4">📋 Recent Activities</h3>
-          <div className="space-y-3">
-            <div className="text-sm">
-              <p className="font-medium">New customer: Ahmad Khan</p>
-              <p className="text-gray-500">Premium plan - 2 hours ago</p>
-            </div>
-            <div className="text-sm">
-              <p className="font-medium">Payment received: $45</p>
-              <p className="text-gray-500">John Doe - 4 hours ago</p>
-            </div>
-            <div className="text-sm">
-              <p className="font-medium">Support ticket resolved</p>
-              <p className="text-gray-500">Ticket #TKT-001 - 6 hours ago</p>
-            </div>
-            <div className="text-sm">
-              <p className="font-medium">NAS device restarted</p>
-              <p className="text-gray-500">Router #2 - 8 hours ago</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Performance Charts Placeholder */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-xl font-bold mb-4">📈 Network Performance (Last 24 Hours)</h3>
-        <div className="h-64 bg-gray-50 rounded flex items-center justify-center">
-          <div className="text-center">
-            <p className="text-gray-500 mb-2">Network Usage Chart</p>
-            <p className="text-sm text-gray-400">Peak: 89% at 9:30 PM</p>
-            <p className="text-sm text-gray-400">Average: 67% utilization</p>
-            <p className="text-sm text-gray-400">Connected Users: 892 active</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
-  // ... (keeping the other render functions from before: renderCustomers, renderNAS, renderPackages, renderBilling, renderTickets, renderRADIUS)
-
-  const renderCustomers = () => (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">👥 Customer Management</h2>
-        <div className="space-x-2">
-          <button onClick={() => setCurrentPage('add-customer')} className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
-            ➕ Add Customer
-          </button>
-          <button className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">
-            📊 Export Report
-          </button>
-        </div>
-      </div>
-
-      {/* Customer Filters */}
-      <div className="bg-white p-4 rounded-lg shadow-md mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <input type="text" placeholder="Search customers..." className="px-3 py-2 border border-gray-300 rounded-md" />
-          <select className="px-3 py-2 border border-gray-300 rounded-md">
-            <option>All Status</option>
-            <option>Active</option>
-            <option>Suspended</option>
-            <option>Inactive</option>
-          </select>
-          <select className="px-3 py-2 border border-gray-300 rounded-md">
-            <option>All Packages</option>
-            <option>Basic</option>
-            <option>Premium</option>
-            <option>Unlimited</option>
-          </select>
-          <button className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
-            🔍 Filter
-          </button>
-        </div>
-      </div>
-
-      {/* Customer Table */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customer</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Package</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Usage</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Last Payment</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div>
-                  <div className="text-sm font-medium text-gray-900">John Doe</div>
-                  <div className="text-sm text-gray-500">john@example.com</div>
-                  <div className="text-sm text-gray-500">+93-123-456-789</div>
-                </div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">Premium 50MB</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm text-gray-900">15.2 GB</div>
-                <div className="text-sm text-gray-500">3% of limit</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Jan 15, 2025</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                <button className="text-blue-600 hover:text-blue-900">Edit</button>
-                <button className="text-yellow-600 hover:text-yellow-900">Suspend</button>
-                <button className="text-green-600 hover:text-green-900">Bill</button>
-                <button className="text-purple-600 hover:text-purple-900">Usage</button>
-              </td>
-            </tr>
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div>
-                  <div className="text-sm font-medium text-gray-900">Sarah Smith</div>
-                  <div className="text-sm text-gray-500">sarah@example.com</div>
-                  <div className="text-sm text-gray-500">+93-987-654-321</div>
-                </div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">Basic 10MB</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Suspended</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm text-gray-900">8.7 GB</div>
-                <div className="text-sm text-gray-500">9% of limit</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-red-600">Overdue</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                <button className="text-blue-600 hover:text-blue-900">Edit</button>
-                <button className="text-green-600 hover:text-green-900">Activate</button>
-                <button className="text-red-600 hover:text-red-900">Collect</button>
-                <button className="text-purple-600 hover:text-purple-900">SMS</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-
-  const renderContent = () => {
-    switch(currentPage) {
-      case 'customers': return renderCustomers()
-      case 'add-customer': return renderAddCustomer()
-      case 'reports': return renderReports()
-      case 'sms-config': return renderSMSConfig()
-      case 'nas': return <div className="text-center p-8"><h2 className="text-2xl">🌐 NAS Device Management</h2><p>Manage your Mikrotik routers and network devices</p></div>
-      case 'packages': return <div className="text-center p-8"><h2 className="text-2xl">📦 Service Packages</h2><p>Create and manage internet service packages</p></div>
-      case 'billing': return <div className="text-center p-8"><h2 className="text-2xl">💰 Billing Department</h2><p>Manage invoices, payments, and billing</p></div>
-      case 'tickets': return <div className="text-center p-8"><h2 className="text-2xl">🎫 Support Tickets</h2><p>Manage customer support requests</p></div>
-      case 'radius': return <div className="text-center p-8"><h2 className="text-2xl">📡 RADIUS Server</h2><p>Manage authentication server</p></div>
-      default: return renderDashboard()
+  if (res.status === 401 && retry && getRefresh()) {
+    const r = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: getRefresh() }),
+    });
+    if (r.ok) {
+      saveSession(await r.json());
+      return api(path, options, false);
     }
+    clearSession();
   }
 
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+
+  if (!res.ok) {
+    const msg = Array.isArray(data?.message) ? data.message.join(', ') : data?.message || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return data;
+}
+
+const apiGet = (p: string) => api(p);
+const apiPost = (p: string, b?: any) => api(p, { method: 'POST', body: b !== undefined ? JSON.stringify(b) : undefined });
+const apiPut = (p: string, b?: any) => api(p, { method: 'PUT', body: b !== undefined ? JSON.stringify(b) : undefined });
+const apiDel = (p: string) => api(p, { method: 'DELETE' });
+
+/* =========================================================
+   FORMATTERS & SMALL UI
+   ========================================================= */
+
+const KES = (v: any) =>
+  `KES ${Number(v || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const fmtDate = (v: any) =>
+  v ? new Date(v).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+
+function badgeClass(status?: string) {
+  const s = String(status || '').toUpperCase();
+  if (['PAID', 'ACTIVE', 'ONLINE', 'SENT', 'MATCHED', 'RESOLVED', 'SUCCESS'].includes(s)) return 'status-paid';
+  if (['PARTIAL', 'IN_PROGRESS'].includes(s)) return 'status-partial';
+  if (['OVERDUE', 'FAILED', 'UNREACHABLE'].includes(s)) return 'status-overdue';
+  if (['EXPIRED'].includes(s)) return 'status-expired';
+  if (['SUSPENDED'].includes(s)) return 'status-suspended';
+  if (['OFFLINE', 'UNMATCHED'].includes(s)) return 'status-offline';
+  if (['AMBIGUOUS'].includes(s)) return 'status-ambiguous';
+  if (['PENDING', 'OPEN'].includes(s)) return 'status-pending';
+  if (['DISABLED', 'INACTIVE', 'VOID'].includes(s)) return 'status-inactive';
+  return 'status-unpaid';
+}
+
+function Badge({ status }: { status?: string }) {
+  return <span className={badgeClass(status)}>{status || '—'}</span>;
+}
+
+function ErrorBox({ msg }: { msg?: string | null }) {
+  if (!msg) return null;
+  return <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{msg}</div>;
+}
+
+/* =========================================================
+   MAIN ADMIN PAGE
+   ========================================================= */
+
+export default function AdminDashboard() {
+  const [user, setUser] = useState<any>(getStoredUser());
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [page, setPage] = useState('dashboard');
+  const [error, setError] = useState<string | null>(null);
+
+  // Login form
+  const [email, setEmail] = useState('admin@apexisp.co.ke');
+  const [password, setPassword] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  // Shared data
+  const [overview, setOverview] = useState<any>(null);
+  const [zones, setZones] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [billingSummary, setBillingSummary] = useState<any>(null);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [natLogs, setNatLogs] = useState<any[]>([]);
+  const [nasDevices, setNasDevices] = useState<any[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // Forms
+  const [customerForm, setCustomerForm] = useState({
+    firstName: '', lastName: '', phone: '', mpesaPhone: '', email: '', kraPin: '', pppoeUsername: '', zoneId: '',
+  });
+  const [zoneName, setZoneName] = useState('');
+  const [stkForm, setStkForm] = useState({ customerId: '', phoneNumber: '', amount: '' });
+  const [payForm, setPayForm] = useState({ invoiceId: '', amount: '', method: 'CASH', reference: '' });
+
+  useEffect(() => {
+    (async () => {
+      if (!getToken()) {
+        setCheckingAuth(false);
+        return;
+      }
+      try {
+        const me = await apiGet('/auth/me');
+        setUser(me);
+      } catch {
+        clearSession();
+        setUser(null);
+      } finally {
+        setCheckingAuth(false);
+      }
+    })();
+  }, []);
+
+  const loadPageData = useCallback(async (target: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (target === 'dashboard') {
+        const o = await apiGet('/noc/overview').catch(() => null);
+        setOverview(o);
+      }
+      if (target === 'customers' || target === 'add-customer') {
+        const [c, z] = await Promise.all([
+          apiGet('/customers?limit=100').catch(() => ({ customers: [] })),
+          apiGet('/system/zones?includeInactive=true').catch(() => ({ zones: [] })),
+        ]);
+        setCustomers(c?.customers || []);
+        setZones(z?.zones || []);
+      }
+      if (target === 'zones') {
+        const z = await apiGet('/system/zones?includeInactive=true').catch(() => ({ zones: [] }));
+        setZones(z?.zones || []);
+      }
+      if (target === 'billing') {
+        const [s, inv] = await Promise.all([
+          apiGet('/billing/summary').catch(() => null),
+          apiGet('/billing/invoices?limit=100').catch(() => ({ invoices: [] })),
+        ]);
+        setBillingSummary(s);
+        setInvoices(inv?.invoices || []);
+      }
+      if (target === 'tickets') {
+        const t = await apiGet('/tickets?limit=100').catch(() => ({ tickets: [] }));
+        setTickets(t?.tickets || []);
+      }
+      if (target === 'nas') {
+        const n = await apiGet('/nas').catch(() => ({ devices: [] }));
+        setNasDevices(n?.devices || []);
+      }
+      if (target === 'notifications') {
+        const n = await apiGet('/notifications?limit=100').catch(() => ({ notifications: [] }));
+        setNotifications(n?.notifications || []);
+      }
+      if (target === 'noc') {
+        const l = await apiGet('/noc/nat-logs?limit=100').catch(() => ({ logs: [] }));
+        setNatLogs(l?.logs || []);
+      }
+      if (target === 'staff') {
+        const u = await apiGet('/users').catch(() => []);
+        setStaff(Array.isArray(u) ? u : []);
+      }
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user && !checkingAuth) loadPageData(page);
+  }, [page, user, checkingAuth, loadPageData]);
+
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoggingIn(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || 'Invalid email or password');
+      saveSession(data);
+      const me = await apiGet('/auth/me');
+      setUser(me);
+      setPassword('');
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    const refresh = getRefresh();
+    try {
+      await apiPost('/auth/logout', { refresh_token: refresh });
+    } catch {}
+    clearSession();
+    setUser(null);
+  };
+
+  /* ---------- Actions ---------- */
+
+  const addZone = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!zoneName.trim()) return;
+    try {
+      await apiPost('/system/zones', { name: zoneName.trim() });
+      setZoneName('');
+      await loadPageData('zones');
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const addCustomer = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiPost('/customers', {
+        ...customerForm,
+        zoneId: customerForm.zoneId ? Number(customerForm.zoneId) : undefined,
+      });
+      setCustomerForm({
+        firstName: '', lastName: '', phone: '', mpesaPhone: '', email: '', kraPin: '', pppoeUsername: '', zoneId: '',
+      });
+      alert('Customer created successfully.');
+      setPage('customers');
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const sendStk = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiPost('/payments/stk-push', {
+        customerId: Number(stkForm.customerId),
+        phoneNumber: stkForm.phoneNumber,
+        amount: Number(stkForm.amount),
+      });
+      alert('STK Push sent. Customer should enter M-Pesa PIN.');
+      setStkForm({ customerId: '', phoneNumber: '', amount: '' });
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const recordOfflinePayment = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiPost(`/billing/invoices/${payForm.invoiceId}/offline-payment`, {
+        amount: Number(payForm.amount),
+        method: payForm.method,
+        reference: payForm.reference,
+        collectorId: user?.id,
+      });
+      alert('Payment recorded.');
+      setPayForm({ invoiceId: '', amount: '', method: 'CASH', reference: '' });
+      await loadPageData('billing');
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const updateTicketStatus = async (ticketId: number, status: string) => {
+    try {
+      await apiPut(`/tickets/${ticketId}/status`, { status, actorId: user?.id });
+      await loadPageData('tickets');
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const suspendCustomer = async (id: number) => {
+    const reason = window.prompt('Suspension reason', 'Non-payment');
+    if (reason === null) return;
+    try {
+      await apiPut(`/customers/${id}/suspend`, { reason });
+      await loadPageData('customers');
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  const activateCustomer = async (id: number) => {
+    try {
+      await apiPut(`/customers/${id}/activate`);
+      await loadPageData('customers');
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  /* =========================================================
+     RENDER: AUTH CHECK / LOGIN
+     ========================================================= */
+
+  if (checkingAuth) {
+    return <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">Checking session…</div>;
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 mx-auto flex items-center justify-center text-2xl text-white">🌐</div>
+            <h1 className="mt-4 text-2xl font-bold text-slate-900">Apex ISP Admin</h1>
+            <p className="text-sm text-slate-500">Professional ISP Management</p>
+          </div>
+          <ErrorBox msg={error} />
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="label-professional">Email Address</label>
+              <input type="email" className="input-professional" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label-professional">Password</label>
+              <input type="password" className="input-professional" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            <button type="submit" className="btn-primary w-full" disabled={loggingIn}>
+              {loggingIn ? 'Signing in…' : '🚀 Login to Admin Panel'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  /* =========================================================
+     SIDEBAR & HEADER
+     ========================================================= */
+
+  const nav = [
+    { group: 'Main', items: [{ key: 'dashboard', label: '📊 Dashboard' }] },
+    {
+      group: 'Customers',
+      items: [
+        { key: 'customers', label: '👥 Manage Customers' },
+        { key: 'add-customer', label: '➕ Add Customer' },
+        { key: 'zones', label: '📍 Zones' },
+      ],
+    },
+    {
+      group: 'Network',
+      items: [
+        { key: 'nas', label: '🌐 NAS Devices' },
+        { key: 'noc', label: '🛰️ NOC / NAT Logs' },
+      ],
+    },
+    {
+      group: 'Business',
+      items: [
+        { key: 'billing', label: '💰 Billing & M-Pesa' },
+        { key: 'tickets', label: '🎫 Support Tickets' },
+        { key: 'notifications', label: '📨 Notifications' },
+      ],
+    },
+    { group: 'Administration', items: [{ key: 'staff', label: '👨‍💼 Staff & Roles' }] },
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      {!isLoggedIn ? (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="max-w-md w-full">
-            {/* Professional Login Card */}
-            <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-8 border border-white/20">
-              <div className="text-center mb-8">
-                <div className="w-20 h-20 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <span className="text-3xl text-white">🌐</span>
-                </div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">HaroonNet ISP</h2>
-                <p className="text-gray-600 font-medium">Professional Management Platform</p>
-                <div className="w-24 h-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full mx-auto mt-4"></div>
-              </div>
-
-              <form className="space-y-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center">
-                      <span className="text-gray-400">📧</span>
-                    </div>
-                    <input
-                      type="email"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
-                      placeholder="admin@haroonnet.com"
-                      defaultValue="admin@haroonnet.com"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center">
-                      <span className="text-gray-400">🔒</span>
-                    </div>
-                    <input
-                      type="password"
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-200"
-                      placeholder="Enter your password"
-                      defaultValue="admin123"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center">
-                    <input type="checkbox" className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                    <span className="ml-2 text-sm text-gray-600">Remember me</span>
-                  </label>
-                  <a href="#" className="text-sm text-blue-600 hover:text-blue-800 font-medium">Forgot password?</a>
-                </div>
-
+    <div className="flex h-screen overflow-hidden bg-slate-50">
+      {/* Sidebar */}
+      <aside className="w-64 bg-gradient-to-b from-slate-900 to-slate-800 text-white h-screen fixed left-0 top-0 overflow-y-auto shadow-2xl border-r border-slate-700 z-50">
+        <div className="p-6 border-b border-slate-700">
+          <h1 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Apex ISP</h1>
+          <p className="text-xs text-slate-400">Management Platform</p>
+        </div>
+        <nav className="mt-6 px-4 pb-20 space-y-5">
+          {nav.map((sec) => (
+            <div key={sec.group}>
+              <h3 className="text-xs uppercase text-slate-400 font-bold mb-2 px-3">{sec.group}</h3>
+              {sec.items.map((it) => (
                 <button
+                  key={it.key}
                   type="button"
-                  onClick={() => setIsLoggedIn(true)}
-                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 px-4 rounded-lg hover:from-blue-700 hover:to-purple-700 transition duration-200 font-semibold shadow-lg transform hover:scale-105"
+                  onClick={() => setPage(it.key)}
+                  className={`w-full text-left px-4 py-2 rounded-lg mt-1 transition ${
+                    page === it.key ? 'bg-blue-600 text-white shadow' : 'hover:bg-slate-700 text-slate-300'
+                  }`}
                 >
-                  🚀 Login to Admin Panel
+                  {it.label}
                 </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Main */}
+      <div className="ml-64 flex-1 flex flex-col h-full overflow-y-auto">
+        <header className="bg-white shadow-sm border-b border-slate-200 px-6 py-4 flex justify-between items-center shrink-0">
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">Apex ISP Admin</h1>
+            <p className="text-xs text-slate-500">
+              {user.email} · {(user.roles || []).join(', ') || 'USER'}
+            </p>
+          </div>
+          <button type="button" onClick={handleLogout} className="btn-danger btn-sm">
+            Logout
+          </button>
+        </header>
+
+        <main className="p-8 animate-fade-in">
+          <ErrorBox msg={error} />
+          {loading && <div className="mb-4 text-sm text-slate-500 animate-pulse">Loading…</div>}
+
+          {/* DASHBOARD */}
+          {page === 'dashboard' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-6">📊 Dashboard Overview</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="kpi-card border-blue-500">
+                  <p className="kpi-label">Total Subscriptions</p>
+                  <p className="kpi-value">{overview?.subscriptions?.total ?? 0}</p>
+                  <p className="kpi-trend-up">
+                    {overview?.subscriptions?.active ?? 0} active · {overview?.subscriptions?.expired ?? 0} expired
+                  </p>
+                </div>
+                <div className="kpi-card border-green-500">
+                  <p className="kpi-label">Active Sessions</p>
+                  <p className="kpi-value">{overview?.network?.activeSessions ?? 0}</p>
+                  <p className="text-xs text-slate-500">
+                    NAS online: {overview?.network?.nasDevices?.online ?? 0} / {overview?.network?.nasDevices?.total ?? 0}
+                  </p>
+                </div>
+                <div className="kpi-card border-amber-500">
+                  <p className="kpi-label">NAT Logs (24h)</p>
+                  <p className="kpi-value">{overview?.natLogs?.last24h ?? 0}</p>
+                  <p className="text-xs text-slate-500">
+                    Unmatched: {overview?.natLogs?.unmatched ?? 0} · Ambiguous: {overview?.natLogs?.ambiguous ?? 0}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CUSTOMERS */}
+          {page === 'customers' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">👥 Customers</h2>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Code</th><th>Name</th><th>Phone</th><th>Zone</th><th>PPPoE</th><th>Status</th><th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.map((c) => (
+                      <tr key={c.id}>
+                        <td className="font-mono text-xs">{c.customerCode}</td>
+                        <td>{[c.firstName, c.lastName].filter(Boolean).join(' ') || '—'}</td>
+                        <td>{c.phone || '—'}</td>
+                        <td><span className="badge-zone">{zones.find((z) => z.id === c.zoneId)?.name || (c.zoneId ? `#${c.zoneId}` : '—')}</span></td>
+                        <td className="font-mono text-xs">{c.pppoeUsername || '—'}</td>
+                        <td><Badge status={c.status} /></td>
+                        <td>
+                          <div className="flex gap-2">
+                            {c.status === 'SUSPENDED' ? (
+                              <button className="btn-success btn-sm" onClick={() => activateCustomer(c.id)}>Activate</button>
+                            ) : (
+                              <button className="btn-danger btn-sm" onClick={() => suspendCustomer(c.id)}>Suspend</button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {customers.length === 0 && (
+                      <tr><td colSpan={7} className="text-center text-slate-500 py-6">No customers found.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ADD CUSTOMER */}
+          {page === 'add-customer' && (
+            <div className="professional-card p-6 max-w-3xl">
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">➕ Add Customer</h2>
+              <form onSubmit={addCustomer} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><label className="label-professional">First Name *</label><input className="input-professional" value={customerForm.firstName} onChange={(e) => setCustomerForm({ ...customerForm, firstName: e.target.value })} required /></div>
+                <div><label className="label-professional">Last Name *</label><input className="input-professional" value={customerForm.lastName} onChange={(e) => setCustomerForm({ ...customerForm, lastName: e.target.value })} required /></div>
+                <div><label className="label-professional">Phone *</label><input className="input-professional" placeholder="+2547XXXXXXXX" value={customerForm.phone} onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })} required /></div>
+                <div><label className="label-professional">M-Pesa Phone</label><input className="input-professional" placeholder="+2547XXXXXXXX" value={customerForm.mpesaPhone} onChange={(e) => setCustomerForm({ ...customerForm, mpesaPhone: e.target.value })} /></div>
+                <div><label className="label-professional">Email</label><input type="email" className="input-professional" value={customerForm.email} onChange={(e) => setCustomerForm({ ...customerForm, email: e.target.value })} /></div>
+                <div><label className="label-professional">KRA PIN</label><input className="input-professional" placeholder="P051234567X" value={customerForm.kraPin} onChange={(e) => setCustomerForm({ ...customerForm, kraPin: e.target.value })} /></div>
+                <div><label className="label-professional">PPPoE Username</label><input className="input-professional" value={customerForm.pppoeUsername} onChange={(e) => setCustomerForm({ ...customerForm, pppoeUsername: e.target.value })} /></div>
+                <div>
+                  <label className="label-professional">Zone *</label>
+                  <select className="select-professional" value={customerForm.zoneId} onChange={(e) => setCustomerForm({ ...customerForm, zoneId: e.target.value })} required>
+                    <option value="">Select Zone</option>
+                    {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <button type="submit" className="btn-primary">➕ Create Customer</button>
+                </div>
               </form>
+            </div>
+          )}
 
-              <div className="mt-8 text-center">
-                <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 mb-4">
-                  <p className="text-sm font-semibold text-gray-700 mb-2">🔑 Default Credentials</p>
-                  <p className="text-sm text-gray-600">Email: admin@haroonnet.com</p>
-                  <p className="text-sm text-gray-600">Password: admin123</p>
-                </div>
-                <p className="text-xs text-gray-500">Secure Professional ISP Management System</p>
+          {/* ZONES */}
+          {page === 'zones' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">📍 Zones</h2>
+              <div className="professional-card p-6 mb-6 max-w-xl">
+                <form onSubmit={addZone} className="flex gap-3">
+                  <input className="input-professional" placeholder="New Zone Name (e.g. Roshangate)" value={zoneName} onChange={(e) => setZoneName(e.target.value)} required />
+                  <button type="submit" className="btn-primary btn-sm">Add Zone</button>
+                </form>
+              </div>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Code</th><th>Name</th><th>County</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {zones.map((z) => (
+                      <tr key={z.id}>
+                        <td className="font-mono text-xs">{z.code}</td>
+                        <td>{z.name}</td>
+                        <td>{z.county || '—'}</td>
+                        <td><Badge status={z.isActive ? 'ACTIVE' : 'DISABLED'} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
-          </div>
-        </div>
-      ) : (
-        <div className="flex min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-          {renderSidebar()}
-          <div className="ml-64 flex-1">
-            {/* Professional Header */}
-            <div className="bg-white shadow-sm border-b border-slate-200">
-              <div className="px-8 py-6">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Professional ISP Management</h1>
-                    <p className="text-slate-600 font-medium mt-1">Complete customer, network, and billing management</p>
-                  </div>
-                  <div className="flex items-center space-x-4">
-                    <div className="text-right">
-                      <p className="text-sm font-semibold text-slate-700">Administrator</p>
-                      <p className="text-xs text-slate-500">admin@haroonnet.com</p>
-                    </div>
-                    <button onClick={() => setIsLoggedIn(false)} className="bg-gradient-to-r from-red-500 to-red-600 text-white px-6 py-2 rounded-lg hover:from-red-600 hover:to-red-700 transition duration-200 font-medium shadow-lg">
-                      Logout
-                    </button>
-                  </div>
+          )}
+
+          {/* BILLING & M-PESA */}
+          {page === 'billing' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">💰 Billing & M-Pesa</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div className="kpi-card border-green-500"><p className="kpi-label">Collected</p><p className="kpi-value text-2xl">{KES(billingSummary?.totalCollected)}</p></div>
+                <div className="kpi-card border-amber-500"><p className="kpi-label">Pending</p><p className="kpi-value text-2xl">{KES(billingSummary?.totalPending)}</p></div>
+                <div className="kpi-card border-red-500"><p className="kpi-label">Overdue</p><p className="kpi-value text-2xl">{KES(billingSummary?.totalOverdue)}</p></div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div className="professional-card p-6">
+                  <h3 className="font-bold mb-3">📲 Send STK Push</h3>
+                  <form onSubmit={sendStk} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <input className="input-professional" placeholder="Customer ID" value={stkForm.customerId} onChange={(e) => setStkForm({ ...stkForm, customerId: e.target.value })} required />
+                    <input className="input-professional" placeholder="+2547XXXXXXXX" value={stkForm.phoneNumber} onChange={(e) => setStkForm({ ...stkForm, phoneNumber: e.target.value })} required />
+                    <input type="number" step="0.01" className="input-professional" placeholder="Amount KES" value={stkForm.amount} onChange={(e) => setStkForm({ ...stkForm, amount: e.target.value })} required />
+                    <div className="md:col-span-3"><button type="submit" className="btn-primary btn-sm">Send STK Push</button></div>
+                  </form>
+                </div>
+
+                <div className="professional-card p-6">
+                  <h3 className="font-bold mb-3">💵 Record Offline Payment</h3>
+                  <form onSubmit={recordOfflinePayment} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input className="input-professional" placeholder="Invoice ID" value={payForm.invoiceId} onChange={(e) => setPayForm({ ...payForm, invoiceId: e.target.value })} required />
+                    <input type="number" step="0.01" className="input-professional" placeholder="Amount KES" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} required />
+                    <select className="select-professional" value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })}>
+                      <option value="CASH">CASH</option>
+                      <option value="MPESA_MANUAL">M-PESA MANUAL</option>
+                      <option value="BANK">BANK</option>
+                    </select>
+                    <input className="input-professional" placeholder="Transaction Ref" value={payForm.reference} onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })} required />
+                    <div className="md:col-span-2"><button type="submit" className="btn-success btn-sm">Record Payment</button></div>
+                  </form>
                 </div>
               </div>
-            </div>
 
-            {/* Main Content */}
-            <div className="p-8">
-              {renderContent()}
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Invoice #</th><th>Customer ID</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {invoices.map((inv) => (
+                      <tr key={inv.id}>
+                        <td className="font-mono text-xs">{inv.invoiceNumber}</td>
+                        <td>#{inv.customerId}</td>
+                        <td>{KES(inv.totalAmount)}</td>
+                        <td>{KES(inv.balanceDue)}</td>
+                        <td><Badge status={inv.status} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          )}
+
+          {/* TICKETS */}
+          {page === 'tickets' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">🎫 Support Tickets</h2>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Ticket #</th><th>Customer</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {tickets.map((t) => (
+                      <tr key={t.id}>
+                        <td className="font-mono text-xs">{t.ticketNumber}</td>
+                        <td>#{t.customerId}</td>
+                        <td>{t.subject}</td>
+                        <td><span className={`priority-${String(t.priority || 'medium').toLowerCase()}`}>{t.priority}</span></td>
+                        <td>
+                          <select className="select-professional" value={t.status} onChange={(e) => updateTicketStatus(t.id, e.target.value)}>
+                            <option value="OPEN">OPEN</option>
+                            <option value="IN_PROGRESS">IN_PROGRESS</option>
+                            <option value="RESOLVED">RESOLVED</option>
+                            <option value="CLOSED">CLOSED</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* NOC / NAT */}
+          {page === 'noc' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">🛰️ NOC / NAT Logs</h2>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Time</th><th>Protocol</th><th>Source</th><th>Destination</th><th>Match</th><th>Username</th></tr></thead>
+                  <tbody>
+                    {natLogs.map((l) => (
+                      <tr key={l.id}>
+                        <td className="text-xs">{fmtDate(l.timestamp)}</td>
+                        <td>{l.protocol || '—'}</td>
+                        <td className="font-mono text-xs">{l.srcIp || '—'}{l.srcPort ? `:${l.srcPort}` : ''}</td>
+                        <td className="font-mono text-xs">{l.dstIp || '—'}{l.dstPort ? `:${l.dstPort}` : ''}</td>
+                        <td><Badge status={l.matchStatus} /></td>
+                        <td className="font-mono text-xs">{l.matchedUsername || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* NAS */}
+          {page === 'nas' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">🌐 NAS Devices</h2>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Name</th><th>IP</th><th>Type</th><th>Status</th><th>Users</th><th>Last Seen</th></tr></thead>
+                  <tbody>
+                    {nasDevices.map((d) => (
+                      <tr key={d.id}>
+                        <td>{d.name}</td>
+                        <td className="font-mono text-xs">{d.ipAddress}</td>
+                        <td>{d.type || '—'}</td>
+                        <td><Badge status={d.status} /></td>
+                        <td>{d.connectedUsers ?? 0}</td>
+                        <td>{fmtDate(d.lastSeen)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* NOTIFICATIONS */}
+          {page === 'notifications' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">📨 Notifications</h2>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Type</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Created</th></tr></thead>
+                  <tbody>
+                    {notifications.map((n) => (
+                      <tr key={n.id}>
+                        <td>{n.type}</td>
+                        <td className="font-mono text-xs">{n.recipient}</td>
+                        <td><Badge status={n.status} /></td>
+                        <td>{n.attempts}</td>
+                        <td>{fmtDate(n.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* STAFF */}
+          {page === 'staff' && (
+            <div>
+              <h2 className="text-2xl font-bold text-slate-800 mb-4">👨‍💼 Staff & Roles</h2>
+              <div className="professional-card overflow-hidden">
+                <table className="data-table">
+                  <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {staff.map((u) => (
+                      <tr key={u.id}>
+                        <td>{[u.firstName, u.lastName].filter(Boolean).join(' ')}</td>
+                        <td>{u.email}</td>
+                        <td>{(u.roles || []).map((r: any) => <span key={r.id || r.name} className="badge-zone mr-1">{r.name}</span>)}</td>
+                        <td><Badge status={u.isActive ? 'ACTIVE' : 'DISABLED'} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
-  )
+  );
 }

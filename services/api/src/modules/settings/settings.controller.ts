@@ -5,7 +5,7 @@ import { SettingsService } from './settings.service';
 export class SettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 
-  // SMS Configuration
+  // --- SMS ---
   @Get('sms')
   async getSMSSettings() {
     return this.settingsService.getSMSSettings();
@@ -21,12 +21,22 @@ export class SettingsController {
     return this.settingsService.updateHttpSmsSettings(httpSmsConfig);
   }
 
+  @Put('sms/africastalking')
+  async updateAfricasTalkingSettings(@Body() config: any) {
+    return this.settingsService.updateAfricasTalkingSettings(config);
+  }
+
+  @Put('sms/templates')
+  async updateSmsTemplates(@Body() config: any) {
+    return this.settingsService.updateSmsTemplates(config);
+  }
+
   @Post('sms/test')
   async testSmsConfiguration(@Body() testData: any) {
     return this.settingsService.testSmsConfiguration(testData);
   }
 
-  // Email Configuration
+  // --- Email ---
   @Get('email')
   async getEmailSettings() {
     return this.settingsService.getEmailSettings();
@@ -37,7 +47,7 @@ export class SettingsController {
     return this.settingsService.updateEmailSettings(emailConfig);
   }
 
-  // Company Settings
+  // --- Company ---
   @Get('company')
   async getCompanySettings() {
     return this.settingsService.getCompanySettings();
@@ -48,7 +58,7 @@ export class SettingsController {
     return this.settingsService.updateCompanySettings(companyConfig);
   }
 
-  // RADIUS Settings
+  // --- RADIUS ---
   @Get('radius')
   async getRadiusSettings() {
     return this.settingsService.getRadiusSettings();
@@ -60,11 +70,11 @@ export class SettingsController {
   }
 
   @Post('radius/restart')
-  async restartRadiusServer() {
-    return this.settingsService.restartRadiusServer();
+  async restartRadiusServer(@Body() body: any) {
+    return this.settingsService.restartRadiusServer(body?.actorId);
   }
 
-  // System Settings
+  // --- System ---
   @Get('system')
   async getSystemSettings() {
     return this.settingsService.getSystemSettings();

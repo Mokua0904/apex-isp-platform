@@ -4,16 +4,18 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { Role } from './entities/role.entity';
 import { Permission } from './entities/permission.entity';
-import { UsersController } from './users.controller';
+import {
+  UsersController,
+  RolesController,
+  PermissionsController,
+} from './users.controller';
 import { UsersService } from './users.service';
 import { RolesService } from './roles.service';
 import { PermissionsService } from './permissions.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([User, Role, Permission]),
-  ],
-  controllers: [UsersController],
+  imports: [TypeOrmModule.forFeature([User, Role, Permission])],
+  controllers: [UsersController, RolesController, PermissionsController],
   providers: [UsersService, RolesService, PermissionsService],
   exports: [UsersService, RolesService, PermissionsService],
 })
